@@ -10,7 +10,7 @@ export default function App() {
   const [page, id] = hash.split('/'), at = id ? s.attempts.find(a => a.id === id) : undefined;
   if (page === 'exam' && at && !at.finishedAt) return <ExamScreen key={at.id} attempt={at} get={q => findQuestion(q, at)} />;
   return <>
-    <header className="top"><a className="brand" href="#home"><i /><i className="on" />Abhyank</a>
+    <header className="top"><a className="brand" href="#home"><img src="/icons/logo.svg" alt="" width="30" height="30" />Arya Learnings</a>
       <nav aria-label="Main">{TABS.map(([k, n]) => <a key={k} className={k} href={'#' + k} aria-current={page === k ? 'page' : undefined}>{n}</a>)}</nav><a className="me" href="#account" aria-current={page === 'account' ? 'page' : undefined}>{s.user ? s.user.name : 'Sign in'}</a><Install /><Theme /></header>
     {s.job && <div className="job" role="status"><span>{s.job.label}</span><progress value={s.job.done} max={s.job.total} /></div>}
     <main className="page">{page === 'result' && at ? <Result attempt={at} /> : page === 'reports' ? <Reports /> : page === 'account' ? <Account /> : page === 'papers' ? <Papers adding={id === 'new'} /> : page === 'questions' ? <Bank /> : page === 'insights' ? <Insights /> : page === 'learn' ? id && Object.hasOwn(LESSONS, id) ? <Session key={id} topic={id} /> : <Learn /> : page === 'practice' ? <Practice weak={id === 'weak'} /> : <Home />}</main>

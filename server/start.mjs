@@ -8,4 +8,4 @@ http.createServer(async (req, res) => {
   const f = path.join(dist, p === '/' ? 'index.html' : p); if (!f.startsWith(dist + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.statusCode = 404; return res.end('Not found'); }
   res.setHeader('content-type', TYPES[path.extname(f)] ?? 'application/octet-stream'); res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('cache-control', p.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache'); const zip = /\.(html|m?js|css|json|webmanifest|wasm)$/.test(f); res.setHeader('vary', 'accept-encoding');
   if (zip && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) { res.setHeader('content-encoding', 'gzip'); fs.createReadStream(f).pipe(zlib.createGzip()).pipe(res); } else fs.createReadStream(f).pipe(res);
-}).listen(port, host, () => console.log(`Abhyank is running at http://${host}:${port}`));
+}).listen(port, host, () => console.log(`Arya Learnings is running at http://${host}:${port}`));

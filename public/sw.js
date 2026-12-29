@@ -1,5 +1,5 @@
 // Lets the installed app open without internet. Account requests always go to the server.
-const CACHE = 'moctest-1', FIXED = /^\/(assets|ocr|icons)\//;
+const CACHE = 'moctest-2', FIXED = /^\/(assets|ocr|icons)\//;
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE), page = await fetch('/', { cache: 'no-cache' }), html = await page.clone().text(); await c.put('/', page);
   await c.addAll(['/model.json', '/manifest.webmanifest', ...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(m => m[1]))]); await self.skipWaiting();
