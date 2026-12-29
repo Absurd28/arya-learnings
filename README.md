@@ -1,4 +1,4 @@
-# MocTest
+# Abhyank
 
 Mock tests built from past papers of Indian exams. Papers are read in the browser and never uploaded. If you sign in, your finished tests are saved to the account server.
 

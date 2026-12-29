@@ -122,6 +122,6 @@ export async function backup(): Promise<Blob> {
   return new Blob([JSON.stringify({ app: 'moctest', version: 1, papers: state.papers.filter(p => mine.has(p.id)), questions: state.questions.filter(q => mine.has(q.paperId) || q.topicFrom === 'user' || q.answerFrom === 'user' || q.answerFrom === 'key'), attempts: state.attempts, learned: state.learned, exams: state.exams.filter(e => e.custom) })], { type: 'application/json' });
 }
 export async function restore(file: File) {
-  const d = JSON.parse(await file.text()); if (d.app !== 'moctest' || !Array.isArray(d.questions) || !Array.isArray(d.papers) || !Array.isArray(d.attempts)) throw new Error('This is not a MocTest backup file.');
+  const d = JSON.parse(await file.text()); if (d.app !== 'moctest' || !Array.isArray(d.questions) || !Array.isArray(d.papers) || !Array.isArray(d.attempts)) throw new Error('This is not a Abhyank backup file.');
   if (d.learned && typeof d.learned === 'object') await keepLearned(mergeLearned(state.learned, d.learned)); await saveQuestions(d.questions); for (const p of d.papers) await db.put('papers', p); for (const a of d.attempts) await db.put('attempts', { ...a, owner: state.user?.id }); const ex = [...state.exams.filter(e => e.custom && !(d.exams ?? []).some((x: Exam) => x.id === e.id)), ...(d.exams ?? [])]; await db.put('kv', ex, 'exams'); location.reload();
 }
