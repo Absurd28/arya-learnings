@@ -1,0 +1,48 @@
+# MocTest
+
+Mock tests built from past papers of Indian exams. Papers are read in the browser and never uploaded. If you sign in, your finished tests are saved to the account server.
+
+    npm install
+    npm run dev      # http://localhost:5173
+    npm test
+    npm run build    # static site in dist/
+    npm start        # serves dist/ with accounts, http://127.0.0.1:8080
+
+## How it works
+
+1. **Read** (`src/core/ingest.ts`, `lines.ts`, `parser.ts`): takes questions, options, passages, answers and figures out of a PDF or photo. Scans go through Tesseract (English and Hindi).
+2. **Sort** (`nn.ts`, `features.ts`, `classifier.ts`): a small network (200,752 weights, written from scratch) puts each question in one of 64 topics. English only.
+3. **Analyse and build** (`mock.ts`): topic shares per section, newer papers counting more, then a paper with the same mix. New maths and reasoning questions come from code in `generators.ts`, with calculated answers.
+4. **Exam patterns** are in `patterns.ts`. Patterns that sources disagree on carry a `note`, which the app shows.
+
+Papers, corrections and scores are saved in the browser (IndexedDB).
+
+## Adding papers to the built-in library
+
+    node scripts/parse.mjs parsed papers/NDA/*.pdf
+    node scripts/buildLibrary.mjs parsed NDA
+    node scripts/checkLibrary.mjs     # topic accuracy against hand labels
+    node scripts/pics.mjs sheet.png parsed/*.json   # check picture options by eye
+
+The library has AFCAT (34 papers), IB ACIO (9), IB Security Assistant (8) and APSC CCE Prelims GS 1 and 2 (3 each).
+
+- IB papers are response sheets republished by coaching sites. The answer is the option printed in green.
+- APSC papers are scans from APSC. Answers come from its provisional keys, typed into `papers/apsc/keys.json`. `papers/apsc/show-as-printed.json` lists questions whose options the scanner misread, which show as a picture.
+
+## Accounts
+
+Accounts need the server (`npm run dev` or `npm start`); a static copy of `dist/` works without them. Data is kept in `server/data/`.
+Copy `.env.example` to `.env` and add an email (SMTP) and SMS (Twilio or MSG91) service to send real codes. Until then, codes are printed in the terminal. With `NODE_ENV=production` sign-up refuses to run without them, and cookies need HTTPS.
+
+## Learn and syllabus
+
+Lessons are in `src/core/lessons.ts`, one for each topic in `src/core/taxonomy.ts`. `src/core/syllabus.ts` decides which topics each exam shows. Learning progress is saved in the browser, and with the account when signed in.
+
+## Put it online
+
+The app needs a host that runs Node 24 or Docker, with a permanent disk for the accounts database. A static host such as GitHub Pages cannot run accounts.
+
+1. Build and run the `Dockerfile`, with a disk mounted at `/data`.
+2. On the host, set the email and SMS values from `.env.example`. Without them nobody can create an account online.
+3. Set `TRUST_PROXY=1` if the host puts a proxy in front of the app. Most do.
+4. Use the host's HTTPS address. Sign-in and the Install button need HTTPS.

@@ -1,0 +1,9 @@
+import { useState } from 'react'; import { newExam } from './core/newExam.ts'; import { saveExam, useStore } from './store.ts';
+export default function NewExam({ onClose }: { onClose: (id?: string) => void }) {
+  const { exams } = useStore(), [name, setName] = useState(''), [min, setMin] = useState('120'), [marks, setMarks] = useState('1'), [neg, setNeg] = useState('0'), n = name.trim().replace(/\s+/g, ' '), twin = exams.find(e => e.name.toLowerCase() === n.toLowerCase()), ok = !!n && !twin && +min > 0 && +marks > 0 && neg !== '' && +neg >= 0;
+  return <dialog open className="modal" aria-labelledby="ne"><form onSubmit={async e => { e.preventDefault(); if (!ok) return; const x = newExam(n, +min, +marks, +neg); await saveExam(x); onClose(x.id); }}>
+    <h2 id="ne">Add your exam</h2><p>Name it, then upload its question papers. The app works out the sections and topics from them and makes tests to match.</p>
+    <label className="field"><span>Exam name</span><input autoFocus maxLength={80} value={name} onChange={e => setName(e.target.value)} /></label>{twin && <p role="alert">{twin.name} is already in the list. <button type="button" className="link" onClick={() => onClose(twin.id)}>Use it</button></p>}
+    <div className="grid3"><label className="field"><span>Minutes</span><input type="number" min="1" value={min} onChange={e => setMin(e.target.value)} /></label><label className="field"><span>Marks if right</span><input type="number" min="0" step="any" value={marks} onChange={e => setMarks(e.target.value)} /></label><label className="field"><span>Marks lost if wrong</span><input type="number" min="0" step="any" value={neg} onChange={e => setNeg(e.target.value)} /></label></div>
+    <div className="row"><button disabled={!ok}>Add exam</button><button type="button" className="quiet" onClick={() => onClose()}>Cancel</button></div></form></dialog>;
+}

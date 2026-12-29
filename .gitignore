@@ -1,0 +1,8 @@
+node_modules
+dist
+public/ocr
+papers
+*.log
+server/data
+.env
+.claude
