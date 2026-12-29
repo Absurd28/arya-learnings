@@ -3,7 +3,7 @@ import type { Paper, Question } from './core/types.ts'; import { EXAMS, type Exa
 import { sectionsFrom } from './core/newExam.ts'; import { isRight, scoreAttempt, type Attempt, type History, type TopicStat } from './core/mock.ts'; import { mergeLearned, type LearnedMap } from './core/syllabus.ts'; import { parseAnswerKey } from './core/parser.ts'; import { readFiles } from './core/browserEnv.ts';
 
 export interface LearnInfo { at: number; lessons: number; corrections: number; before: number; after: number; kept: boolean }
-export interface User { id: string; name: string; email: string; phone: string }
+export interface User { id: string; name: string; email: string }
 interface State { learned: LearnedMap; user: User | null; synced: boolean; ready: boolean; loading: string; error?: string; papers: Paper[]; questions: Question[]; attempts: Attempt[]; exams: Exam[]; examId: string; job: { label: string; done: number; total: number } | null; learn: LearnInfo | null; learning: number | null }
 let state: State = { learned: {}, user: null, synced: true, ready: false, loading: 'Opening your question bank', papers: [], questions: [], attempts: [], exams: EXAMS, examId: 'afcat', job: null, learn: null, learning: null };
 const subs = new Set<() => void>(); let db: IDBPDatabase, base = '', net: Net; let byId = new Map<string, Question>();

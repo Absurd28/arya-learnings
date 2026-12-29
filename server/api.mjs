@@ -5,7 +5,6 @@ const derive = promisify(scrypt), sha = s => createHash('sha256').update(s).dige
 class Fail extends Error { constructor(status, message) { super(message); this.status = status; } }
 const hashPass = async p => { const salt = randomBytes(16); return salt.toString('hex') + ':' + (await derive(p, salt, 32, { N: 32768, r: 8, p: 1, maxmem: 2 ** 26 })).toString('hex'); };
 const checkPass = async (p, stored) => { const [s, h] = stored.split(':'); return timingSafeEqual(Buffer.from(h, 'hex'), await derive(p, Buffer.from(s, 'hex'), 32, { N: 32768, r: 8, p: 1, maxmem: 2 ** 26 })); };
-export function cleanPhone(v) { let s = String(v ?? '').replace(/[\s()-]/g, ''); if (/^0?[6-9]\d{9}$/.test(s)) s = '+91' + s.slice(-10); else if (/^91[6-9]\d{9}$/.test(s)) s = '+' + s; if (!/^\+[1-9]\d{7,14}$/.test(s) || (s.startsWith('+91') && !/^\+91[6-9]\d{9}$/.test(s))) throw new Fail(400, 'Enter a valid mobile number, for example 98765 43210.'); return s; }
 export function cleanEmail(v) { const s = String(v ?? '').trim().toLowerCase(); if (s.length > 254 || !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;".]{2,}$/.test(s)) throw new Fail(400, 'Enter a valid email address.'); return s; }
 /** Behind a host's proxy every visitor has the proxy's address, so TRUST_PROXY=1 uses the last one that the proxy added. */
 const address = req => (process.env.TRUST_PROXY === '1' && String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1).trim()) || req.socket?.remoteAddress || '';
@@ -24,12 +23,12 @@ export function createApi({ file, send = sender, now = Date.now } = {}) {
   const one = (q, ...a) => db.prepare(q).get(...a), run = (q, ...a) => db.prepare(q).run(...a);
   const hits = new Map();
   const limit = (key, max, span) => { const t = now(); if (hits.size > 5000) for (const [k, l] of hits) if (l.at(-1) < t - DAY) hits.delete(k); const l = (hits.get(key) ?? []).filter(x => x > t - span); if (l.length >= max) throw new Fail(429, 'Too many tries. Wait a while and try again.'); l.push(t); hits.set(key, l); };
-  const shown = u => u && { id: u.id, name: u.name, email: u.email, phone: u.phone };
+  const shown = u => u && { id: u.id, name: u.name, email: u.email };
 
   async function sendCode(owner, kind, to, why) {
     const old = one('SELECT sent FROM codes WHERE owner=? AND kind=?', owner, kind); if (old && old.sent > now() - MIN) throw new Fail(429, 'A code was just sent. Wait one minute before asking for another.');
     limit('send:' + to, 5, 60 * MIN); const code = String(randomInt(1e6)).padStart(6, '0');
-    try { await (kind === 'phone' ? send.sendSms(to, code) : send.sendEmail(to, code, why)); } catch (e) { console.error('Code not sent:', e.message); return false; }
+    try { await send.sendEmail(to, code, why); } catch (e) { console.error('Code not sent:', e.message); return false; }
     run('INSERT OR REPLACE INTO codes VALUES(?,?,?,?,0,?)', owner, kind, sha(owner + code), now() + 10 * MIN, now()); return true;
   }
   function useCode(owner, kind, code) {
@@ -38,7 +37,7 @@ export function createApi({ file, send = sender, now = Date.now } = {}) {
     if (c.hash !== sha(owner + String(code ?? '').trim())) { run('UPDATE codes SET tries=tries+1 WHERE owner=? AND kind=?', owner, kind); throw new Fail(400, 'That code is not right. Check it and try again.'); }
     run('DELETE FROM codes WHERE owner=? AND kind=?', owner, kind);
   }
-  const taken = (email, phone) => { if (one('SELECT 1 FROM users WHERE email=?', email)) throw new Fail(409, 'An account with this email already exists. Sign in instead.'); if (one('SELECT 1 FROM users WHERE phone=?', phone)) throw new Fail(409, 'An account with this mobile number already exists. Sign in instead.'); };
+  const taken = email => { if (one('SELECT 1 FROM users WHERE email=?', email)) throw new Fail(409, 'An account with this email already exists. Sign in instead.'); };
   const cookie = (res, v, age) => res.setHeader('set-cookie', `moctest=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${process.env.NODE_ENV === 'production' && process.env.INSECURE_COOKIE !== '1' ? '; Secure' : ''}`);
   const open = (res, user) => { const t = randomBytes(32).toString('hex'); run('DELETE FROM sessions WHERE expires<?', now()); run('INSERT INTO sessions VALUES(?,?,?)', sha(t), user, now() + 30 * DAY); cookie(res, t, 30 * 86400); };
   const token = req => /(?:^|;\s*)moctest=([a-f0-9]{64})/.exec(req.headers.cookie ?? '')?.[1];
@@ -49,17 +48,16 @@ export function createApi({ file, send = sender, now = Date.now } = {}) {
   const post = {
     async signup(b, req, res, ip) {
       const name = String(b.name ?? '').trim().slice(0, 80); if (!name) throw new Fail(400, 'Enter your name.');
-      const email = cleanEmail(b.email), phone = cleanPhone(b.phone), pass = cleanPass(b.password); limit('signup:' + ip, 10, 60 * MIN); taken(email, phone);
+      const email = cleanEmail(b.email), pass = cleanPass(b.password); limit('signup:' + ip, 10, 60 * MIN); taken(email);
       const id = randomBytes(24).toString('hex'), own = sha(id); run('DELETE FROM pending WHERE created<?', now() - DAY); run('DELETE FROM codes WHERE expires<?', now() - DAY);
-      run('INSERT INTO pending(id,name,email,phone,pass,created) VALUES(?,?,?,?,?,?)', own, name, email, phone, await hashPass(pass), now());
-      const [e, p] = await Promise.all([sendCode(own, 'email', email, 'confirm your email'), sendCode(own, 'phone', phone)]); return { pending: id, email, phone, sent: { email: e, phone: p } };
+      run('INSERT INTO pending(id,name,email,pass,created) VALUES(?,?,?,?,?)', own, name, email, await hashPass(pass), now());
+      return { pending: id, email, sent: await sendCode(own, 'email', email, 'confirm your email') };
     },
-    async resend(b) { const p = pendingOf(b.pending), kind = b.kind === 'phone' ? 'phone' : 'email'; if (p[kind + '_ok']) return { sent: true }; if (!await sendCode(p.id, kind, p[kind], 'confirm your email')) throw new Fail(502, 'The code could not be sent. Try again later.'); return { sent: true }; },
+    async resend(b) { const p = pendingOf(b.pending); if (!await sendCode(p.id, 'email', p.email, 'confirm your email')) throw new Fail(502, 'The code could not be sent. Try again later.'); return {}; },
     async verify(b, req, res) {
-      const p = pendingOf(b.pending), kind = b.kind === 'phone' ? 'phone' : 'email'; useCode(p.id, kind, b.code); run(`UPDATE pending SET ${kind}_ok=1 WHERE id=?`, p.id);
-      const q = one('SELECT * FROM pending WHERE id=?', p.id); if (!q.email_ok || !q.phone_ok) return { email: !!q.email_ok, phone: !!q.phone_ok };
-      taken(q.email, q.phone); const id = randomUUID(); run('INSERT INTO users VALUES(?,?,?,?,?,?)', id, q.name, q.email, q.phone, q.pass, now()); run('DELETE FROM pending WHERE id=?', p.id); open(res, id);
-      return { email: true, phone: true, user: shown(one('SELECT * FROM users WHERE id=?', id)) };
+      const p = pendingOf(b.pending); useCode(p.id, 'email', b.code); taken(p.email);
+      const id = randomUUID(); run('INSERT INTO users(id,name,email,pass,created) VALUES(?,?,?,?,?)', id, p.name, p.email, p.pass, now()); run('DELETE FROM pending WHERE id=?', p.id); open(res, id);
+      return { user: shown(one('SELECT * FROM users WHERE id=?', id)) };
     },
     async login(b, req, res, ip) { const email = String(b.email ?? '').trim().toLowerCase(); limit('login:' + ip, 40, 15 * MIN); limit('login:' + email, 10, 15 * MIN); const u = one('SELECT * FROM users WHERE email=?', email), ok = await checkPass(String(b.password ?? '').slice(0, 200), u?.pass ?? '00'.repeat(16) + ':' + '00'.repeat(32)); if (!u || !ok) throw new Fail(401, 'The email or password is not right.'); open(res, u.id); return { user: shown(u) }; },
     async logout(b, req, res) { const t = token(req); if (t) run('DELETE FROM sessions WHERE hash=?', sha(t)); cookie(res, '', 0); return {}; },

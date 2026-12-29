@@ -32,7 +32,7 @@ The library has AFCAT (34 papers), IB ACIO (9), IB Security Assistant (8) and AP
 ## Accounts
 
 Accounts need the server (`npm run dev` or `npm start`); a static copy of `dist/` works without them. Data is kept in `server/data/`.
-Copy `.env.example` to `.env` and add an email (SMTP) and SMS (Twilio or MSG91) service to send real codes. Until then, codes are printed in the terminal. With `NODE_ENV=production` sign-up refuses to run without them, and cookies need HTTPS.
+Copy `.env.example` to `.env` and add an email (SMTP) service to send real codes. Until then, codes are printed in the terminal. With `NODE_ENV=production` sign-up cannot send codes without it, and cookies need HTTPS.
 
 ## Learn and syllabus
 
@@ -43,6 +43,6 @@ Lessons are in `src/core/lessons.ts`, one for each topic in `src/core/taxonomy.t
 The app needs a host that runs Node 24 or Docker, with a permanent disk for the accounts database. A static host such as GitHub Pages cannot run accounts.
 
 1. Build and run the `Dockerfile`, with a disk mounted at `/data`.
-2. On the host, set the email and SMS values from `.env.example`. Without them nobody can create an account online.
+2. On the host, set the email values from `.env.example`. Without them nobody can create an account online.
 3. Set `TRUST_PROXY=1` if the host puts a proxy in front of the app. Most do.
 4. Use the host's HTTPS address. Sign-in and the Install button need HTTPS.
