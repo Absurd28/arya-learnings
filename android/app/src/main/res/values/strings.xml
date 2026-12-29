@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Arya Learnings</string>
+    <string name="title_activity_main">Arya Learnings</string>
+    <string name="package_name">com.aryalearnings.app</string>
+    <string name="custom_url_scheme">com.aryalearnings.app</string>
+</resources>

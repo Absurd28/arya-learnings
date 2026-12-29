@@ -46,3 +46,9 @@ The app needs a host that runs Node 24 or Docker, and a place to keep accounts: 
 2. On the host, set the email values from `.env.example`. Without them nobody can create an account online. Render's free plan blocks SMTP, so use Brevo there.
 3. Set `TRUST_PROXY=1` if the host puts a proxy in front of the app. Most do.
 4. Use the host's HTTPS address. Sign-in and the Install button need HTTPS.
+
+## Android app
+
+`npm run apk` builds the web app into a signed Android app, `Arya-Learnings.apk`. It needs the Android SDK and Java 21. Papers, lessons and photo reading work offline; accounts use the live site (set `VITE_API` to change its address).
+
+The signing key is `android/arya-learnings.jks` with its password in `android/keystore.properties`. Neither is in the repository. Keep a copy of both: without them, a new version cannot update an installed app. Raise `versionCode` in `android/app/build.gradle` for each new version.
