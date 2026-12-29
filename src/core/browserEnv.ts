@@ -2,7 +2,7 @@ import type { Env, IngestResult, OcrLine } from './ingest.ts';
 import { ingestPdf, ingestImages } from './ingest.ts';
 let worker: Promise<any> | null = null;
 /** OCR runs from files served by this app. Nothing is uploaded or fetched from elsewhere. */
-function ocrWorker() { return worker ??= import('tesseract.js').then(({ createWorker }) => createWorker(['eng', 'hin'], 1, { workerPath: '/ocr/worker.min.js', corePath: '/ocr', langPath: '/ocr', workerBlobURL: false, cacheMethod: 'none' } as any)).catch(e => { worker = null; throw e; }); }
+function ocrWorker() { return worker ??= import('tesseract.js').then(({ createWorker }) => createWorker(['eng', 'hin'], 1, { workerPath: '/ocr/worker.min.js', corePath: '/ocr', langPath: '/ocr', gzip: !import.meta.env.VITE_API, workerBlobURL: false, cacheMethod: 'none' } as any)).catch(e => { worker = null; throw e; }); }
 const makeEnv = (progress: Env['progress']): Env => ({
   createCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; },
   async toDataUrl(c) { return (c as HTMLCanvasElement).toDataURL('image/webp', 0.6); },

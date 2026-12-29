@@ -1,6 +1,6 @@
 import { openDB, type IDBPDatabase } from 'idb'; import { useSyncExternalStore } from 'react';
 import type { Paper, Question } from './core/types.ts'; import { EXAMS, type Exam } from './core/patterns.ts'; import { Net } from './core/nn.ts'; import { classifyPaper, type Lesson } from './core/classifier.ts';
-import { sectionsFrom } from './core/newExam.ts'; import { isRight, scoreAttempt, type Attempt, type History, type TopicStat } from './core/mock.ts'; import { mergeLearned, type LearnedMap } from './core/syllabus.ts'; import { parseAnswerKey } from './core/parser.ts'; import { readFiles } from './core/browserEnv.ts';
+import { sectionsFrom } from './core/newExam.ts'; import { isRight, scoreAttempt, type Attempt, type History, type TopicStat } from './core/mock.ts'; import { mergeLearned, type LearnedMap } from './core/syllabus.ts'; import { parseAnswerKey } from './core/parser.ts'; import { readFiles } from './core/browserEnv.ts'; import { SERVER, appHeaders, keepToken } from './native.ts';
 
 export interface LearnInfo { at: number; lessons: number; corrections: number; before: number; after: number; kept: boolean }
 export interface User { id: string; name: string; email: string }
@@ -27,18 +27,20 @@ export async function init() {
       for (const q of d.questions as Question[]) { const m = mine.get(q.id); if (m?.topicFrom === 'user') Object.assign(q, { topic: m.topic, topicFrom: 'user', confidence: 1 }); if (m && (m.answerFrom === 'user' || q.answer === null && m.answer !== null)) Object.assign(q, { answer: m.answer, answerFrom: m.answerFrom }); }
       await saveQuestions(d.questions); await db.put('papers', { ...paper, addedAt: Date.now() });
     }
-    const st = await api('status').catch(() => null), user: User | null = st ? st.user : await db.get('kv', 'user') ?? null; if (st) await db.put('kv', user, 'user'); set({ user });
+    // A free server can take a minute to wake up, so the app opens with what it knows and checks the account after.
+    const asked = api('status').catch(() => null), st = await Promise.race([asked, new Promise<null>(r => setTimeout(r, 2500, null))]), user: User | null = st ? st.user : await db.get('kv', 'user') ?? null; if (st) await db.put('kv', user, 'user'); set({ user });
     const custom: Exam[] = await db.get('kv', 'exams') ?? [];
     set({ papers: await db.getAll('papers'), questions: await db.getAll('questions'), attempts: await myAttempts(), learned: await myLearned(), exams: [...EXAMS, ...custom], examId: await db.get('kv', 'examId') ?? 'afcat', learn: await db.get('kv', 'learn') ?? null, ready: true });
     if (!state.exams.some(e => e.id === state.examId)) set({ examId: 'afcat' }); void sync();
+    if (!st) void asked.then(async late => { if (!late || (late.user?.id ?? null) === (user?.id ?? null) || state.user?.id !== user?.id) return; await db.put('kv', late.user, 'user'); set({ user: late.user }); set({ attempts: await myAttempts(), learned: await myLearned() }); void sync(); });
   } catch (e) { set({ error: (e as Error).message }); }
 }
 /** Exams added by name get their sections from their papers. */
 async function reshape(id?: string) { const e = state.exams.find(x => x.id === id); if (!e?.auto) return; const custom = state.exams.filter(x => x.custom).map(x => x.id === id ? { ...x, sections: sectionsFrom(x, state.papers, state.questions) } : x); await db.put('kv', custom, 'exams'); set({ exams: [...EXAMS, ...custom] }); }
 
 export async function api(path: string, body?: object): Promise<any> {
-  const r = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : undefined).catch(() => { throw new Error('The server did not answer. Check your connection and try again.'); });
-  const d = await r.json().catch(() => { throw new Error('The account server is not running.'); }); if (!r.ok) throw new Error(d.error); return d;
+  const r = await fetch(SERVER + '/api/' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json', ...appHeaders() }, body: JSON.stringify(body) } : { headers: appHeaders() }).catch(() => { throw new Error('The server did not answer. Check your connection and try again.'); });
+  const d = await r.json().catch(() => { throw new Error('The account server is not running.'); }); if (!r.ok) throw new Error(d.error); if (d.token) keepToken(d.token); return d;
 }
 /** Several people can use one browser: each sees only their own tests. */
 const myAttempts = async () => (await db.getAll('attempts') as Attempt[]).filter(a => (a.owner ?? null) === (state.user?.id ?? null)).sort((a, b) => b.startedAt - a.startedAt);
@@ -57,7 +59,7 @@ async function sync() {
   } catch { set({ synced: false }); }
 }
 export async function signedIn(user: User) { for (const a of await db.getAll('attempts') as Attempt[]) if (!a.owner) await db.put('attempts', { ...a, owner: user.id }); const before: LearnedMap = await db.get('kv', 'learned:') ?? {}; await db.delete('kv', 'learned:'); await db.put('kv', user, 'user'); set({ user }); set({ attempts: await myAttempts() }); await keepLearned(mergeLearned(await myLearned(), before)); await sync(); }
-export async function signOut(gone = false) { if (!gone) await api('logout', {}).catch(() => {}); await db.put('kv', null, 'user'); set({ user: null }); set({ attempts: await myAttempts(), learned: await myLearned() }); }
+export async function signOut(gone = false) { if (!gone) await api('logout', {}).catch(() => {}); keepToken(null); await db.put('kv', null, 'user'); set({ user: null }); set({ attempts: await myAttempts(), learned: await myLearned() }); }
 export const chooseExam = (examId: string) => { set({ examId }); void db.put('kv', examId, 'examId'); };
 export async function saveExam(e: Exam) { const list = [...state.exams.filter(x => x.custom && x.id !== e.id), { ...e, custom: true }]; await db.put('kv', list, 'exams'); set({ exams: [...EXAMS, ...list], examId: e.id }); void db.put('kv', e.id, 'examId'); }
 export async function deleteExam(id: string) { const list = state.exams.filter(x => x.custom && x.id !== id); await db.put('kv', list, 'exams'); set({ exams: [...EXAMS, ...list], examId: 'afcat' }); }

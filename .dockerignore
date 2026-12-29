@@ -8,3 +8,7 @@ server/data
 *.log
 .git
 .claude
+dist-app
+android
+*.jks
+*.apk

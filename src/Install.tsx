@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react'; import { isApp } from './native.ts';
 interface Prompt extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
-const w = window as unknown as { installPrompt?: Prompt | null }, installed = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+const w = window as unknown as { installPrompt?: Prompt | null }, installed = () => isApp || matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 /** index.html keeps the browser's install offer, because it can arrive before the app has loaded. */
 export default function Install() {
   const [gone, setGone] = useState(installed), [help, setHelp] = useState(false);
