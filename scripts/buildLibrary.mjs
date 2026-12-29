@@ -13,7 +13,7 @@ const about = {
 };
 const read = { 'IB-ACIO': f => about.IB(f, 'IB-ACIO', 'IB ACIO'), 'IB-SA': f => about.IB(f, 'IB-SA', 'IB Security Assistant'), 'APSC-GS1': f => about.APSC(f, 1), 'APSC-GS2': f => about.APSC(f, 2) }[exam] ?? about.plain;
 const SECTION_ALIAS = { 'Reasoning or Logical Aptitude': 'Reasoning', 'Numerical or logical or Analytical Ability and Reasoning': 'Reasoning', 'English language': 'English' };
-const keyFile = path.resolve(here, '../papers/apsc/keys.json'), keys = fs.existsSync(keyFile) ? JSON.parse(fs.readFileSync(keyFile, 'utf8')) : {}, fixFile = path.resolve(here, '../papers/apsc/show-as-printed.json'), asPrinted = fs.existsSync(fixFile) ? JSON.parse(fs.readFileSync(fixFile, 'utf8')) : {};
+const keyFile = path.resolve(here, 'apsc/keys.json'), keys = fs.existsSync(keyFile) ? JSON.parse(fs.readFileSync(keyFile, 'utf8')) : {}, fixFile = path.resolve(here, 'apsc/show-as-printed.json'), asPrinted = fs.existsSync(fixFile) ? JSON.parse(fs.readFileSync(fixFile, 'utf8')) : {};
 
 const index = (fs.existsSync(idxFile) ? JSON.parse(fs.readFileSync(idxFile, 'utf8')) : []).filter(p => p.examId !== examId); let bytes = 0, good = 0, all = 0, right = 0, told = 0;
 fs.mkdirSync(`${root}/library/${exam}`, { recursive: true });

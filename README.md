@@ -27,7 +27,7 @@ Papers, corrections and scores are saved in the browser (IndexedDB).
 The library has AFCAT (34 papers), IB ACIO (9), IB Security Assistant (8) and APSC CCE Prelims GS 1 and 2 (3 each).
 
 - IB papers are response sheets republished by coaching sites. The answer is the option printed in green.
-- APSC papers are scans from APSC. Answers come from its provisional keys, typed into `papers/apsc/keys.json`. `papers/apsc/show-as-printed.json` lists questions whose options the scanner misread, which show as a picture.
+- APSC papers are scans from APSC. Answers come from its provisional keys, typed into `scripts/apsc/keys.json`. `scripts/apsc/show-as-printed.json` lists questions whose options the scanner misread, which show as a picture.
 
 ## Accounts
 
