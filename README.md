@@ -52,3 +52,9 @@ The app needs a host that runs Node 24 or Docker, and a place to keep accounts: 
 `npm run apk` builds the web app into a signed Android app, `Arya-Learnings.apk`. It needs the Android SDK and Java 21. Papers, lessons and photo reading work offline; accounts use the live site (set `VITE_API` to change its address).
 
 The signing key is `android/arya-learnings.jks` with its password in `android/keystore.properties`. Neither is in the repository. Keep a copy of both: without them, a new version cannot update an installed app. Raise `versionCode` in `android/app/build.gradle` for each new version.
+
+## Licence
+
+The code is under the MIT licence (see `LICENSE`).
+
+The licence does not cover the exam papers in `public/library/`, or the questions copied from them in `tests/` and `scripts/apsc/`. They belong to the exam bodies and the sites that published them, and are here for practice only. If you own one and want it removed, open an issue.
