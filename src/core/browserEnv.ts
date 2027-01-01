@@ -12,7 +12,8 @@ const makeEnv = (progress: Env['progress']): Env => ({
 export async function readFiles(files: File[], progress: Env['progress']): Promise<IngestResult> {
   const env = makeEnv(progress), pdf = files.find(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
   if (pdf) {
-    const [lib, url] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')]); lib.GlobalWorkerOptions.workerSrc = url.default;
+    // The legacy build also runs in older browsers and Android WebViews, which lack newer functions such as Uint8Array.toHex.
+    const [lib, url] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.mjs'), import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')]); lib.GlobalWorkerOptions.workerSrc = url.default;
     const doc = await lib.getDocument({ data: new Uint8Array(await pdf.arrayBuffer()), isEvalSupported: false } as any).promise;
     try { return await ingestPdf(doc, env); } finally { void doc.cleanup(); }
   }

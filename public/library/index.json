@@ -502,7 +502,7 @@
   "answered": 100,
   "method": "ocr",
   "memoryBased": true,
-  "rev": "39dfcf1a18",
+  "rev": "ed9fcb3eda",
   "file": "AFCAT/AFCAT-2025-01-22-shift1.json"
  },
  {
@@ -513,7 +513,7 @@
   "questionCount": 100,
   "answered": 100,
   "method": "ocr",
-  "rev": "d787faae38",
+  "rev": "8c97c870e4",
   "file": "AFCAT/AFCAT-2025-01-23-shift1.json"
  },
  {
@@ -524,7 +524,7 @@
   "questionCount": 100,
   "answered": 98,
   "method": "ocr",
-  "rev": "d4b4d4ef84",
+  "rev": "00a7231e0b",
   "file": "AFCAT/AFCAT-2025-08-23-shift1.json"
  },
  {
@@ -546,7 +546,7 @@
   "questionCount": 100,
   "answered": 100,
   "method": "ocr",
-  "rev": "ef206c0129",
+  "rev": "036c93b6c2",
   "file": "AFCAT/AFCAT-2025-08-24-shift1.json"
  },
  {
@@ -557,7 +557,7 @@
   "questionCount": 99,
   "answered": 99,
   "method": "ocr",
-  "rev": "507cbebf2a",
+  "rev": "c51ea9081b",
   "file": "AFCAT/AFCAT-2025-08-24-shift2.json"
  },
  {
