@@ -29,6 +29,6 @@ export function Session({ topic }: { topic: string }) {
       <div role="status">{pick !== undefined && <div className="feedback"><p><b>{pick === q.answer ? 'Right.' : 'Not quite.'}</b> {q.explanation || (pick === q.answer ? '' : 'Compare the right answer with the main ideas of this topic.')}</p></div>}</div>
       {pick !== undefined && <button className="big" onClick={() => at + 1 < qs.length ? setAt(at + 1) : finish()}>{at + 1 < qs.length ? 'Next question' : 'See how I did'}</button>}</>}
     {step === 3 && <section className="sheet eg"><h2>{!qs.length ? 'Lesson finished' : right / qs.length >= 0.8 ? 'Topic learnt' : 'Nearly there'}</h2><p>{qs.length ? `You got ${right} of ${qs.length} right.` : 'There are no practice questions on this topic yet.'}{qs.length > 0 && right / qs.length < 0.8 && ' Read the main ideas once more and try new questions. A topic counts as learnt at 80%.'}</p>
-      <div className="row">{next && <a className="btn big" href={'#learn/' + next.id}>Next: {topicName(next.id)}</a>}<a className="btn quiet big" href="#learn">Back to the syllabus</a></div></section>}
+      <div className="row">{next && <a className="btn big" href={'#learn/' + next.id}>Next: {topicName(next.id)}</a>}<a className="btn quiet big" href={'#sections/chapter/' + topic}>Take a chapter test</a><a className="btn quiet big" href="#learn">Back to the syllabus</a></div></section>}
   </div>;
 }

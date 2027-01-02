@@ -13,7 +13,8 @@ Mock tests built from past papers of Indian exams. Papers are read in the browse
 1. **Read** (`src/core/ingest.ts`, `lines.ts`, `parser.ts`): takes questions, options, passages, answers and figures out of a PDF or photo. Scans go through Tesseract (English and Hindi).
 2. **Sort** (`nn.ts`, `features.ts`, `classifier.ts`): a small network (200,752 weights, written from scratch) puts each question in one of 64 topics. English only.
 3. **Analyse and build** (`mock.ts`): topic shares per section, newer papers counting more, then a paper with the same mix. New maths and reasoning questions come from code in `generators.ts`, with calculated answers.
-4. **Exam patterns** are in `patterns.ts`. Patterns that sources disagree on carry a `note`, which the app shows.
+4. **Section tests** (`focus.ts`): tests on one subject, chosen syllabus topics or one chapter, with the exam's marks and time per question. Chapter and syllabus tests only use topics the network is at least 50% sure of.
+5. **Exam patterns** are in `patterns.ts`. Patterns that sources disagree on carry a `note`, which the app shows.
 
 Papers, corrections and scores are saved in the browser (IndexedDB).
 

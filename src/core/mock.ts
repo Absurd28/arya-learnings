@@ -4,7 +4,7 @@ import { TOPICS, subjectOf, topicName } from './taxonomy.ts';
 import { makeFresh, GENERATORS } from './generators.ts';
 import { needsPassage } from './parser.ts';
 
-export interface MockOptions { mode: 'real' | 'weak'; borrow: boolean; fresh: boolean; scale?: number }
+export interface MockOptions { /** 'real' and 'weak' make full papers, the others a test on one part (focus.ts) */ mode: 'real' | 'weak' | 'subject' | 'syllabus' | 'chapter'; borrow: boolean; fresh: boolean; scale?: number; /** exact questions for each topic, in place of the exam's mix */ quota?: Map<string, number> }
 export interface MockSection { name: string; marks: number; neg: number; minutes?: number; ids: string[]; wanted: number }
 export interface Mock { id: string; examId: string; examName: string; minutes: number; sections: MockSection[]; fresh: Question[]; createdAt: number; mode: string; short: { section: string; missing: number }[]; mix: { own: number; other: number; fresh: number; seen: number } }
 export interface TopicStat { right: number; total: number }
@@ -72,7 +72,8 @@ export function buildMock(exam: Exam, papers: Paper[], qs: Question[], hist: His
       if (left > 0 && canMake) make(left);
       return left;
     };
-    spread(shares.map(x => x.share), want, r).forEach((n, i) => { if (n) fillTopic(shares[i].topic, n); });
+    if (opt.quota) for (const t of s.topics ?? []) fillTopic(t, opt.quota.get(t) ?? 0);
+    else spread(shares.map(x => x.share), want, r).forEach((n, i) => { if (n) fillTopic(shares[i].topic, n); });
     // Topics that ran out hand their places to the section's other topics.
     for (const x of [...shares, ...TOPICS.filter(t => fits(s, t.id)).map(t => ({ topic: t.id }))]) { if (chosen.length >= want) break; fillTopic(x.topic, want - chosen.length); }
     if (chosen.length < want) short.push({ section: s.name, missing: want - chosen.length });

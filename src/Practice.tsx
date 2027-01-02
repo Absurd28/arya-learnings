@@ -1,10 +1,14 @@
-import { useMemo, useState } from 'react'; import { useStore, history, saveAttempt, chooseExam, deleteAttempt, findQuestion } from './store.ts'; import { buildMock, learnedCounts, scoreAttempt, usable, isRight, type Attempt } from './core/mock.ts'; import { totalMarks } from './core/patterns.ts'; import { go } from './App.tsx'; import ExamPicker from './ExamPicker.tsx'; import CustomExam from './CustomExam.tsx';
+import { useMemo, useState } from 'react'; import { useStore, history, saveAttempt, chooseExam, deleteAttempt, findQuestion } from './store.ts'; import { buildMock, learnedCounts, scoreAttempt, usable, isRight, type Attempt } from './core/mock.ts'; import { totalMarks } from './core/patterns.ts'; import { go } from './App.tsx'; import ExamPicker from './ExamPicker.tsx'; import CustomExam from './CustomExam.tsx'; import { isFocus } from './core/focus.ts';
 export const when = (t: number) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+export function Resume() {
+  const open = useStore().attempts.find(a => !a.finishedAt); if (!open) return null;
+  return <div className="resume"><p><b>{open.mock.examName}</b> is unfinished. Your answers and time are saved.</p><div><button onClick={() => go('exam/' + open.id)}>Continue test</button><button className="quiet" onClick={() => void deleteAttempt(open.id)}>Discard</button></div></div>;
+}
 export default function Practice({ weak = false }: { weak?: boolean }) {
   const s = useStore(), exam = s.exams.find(e => e.id === s.examId)!, [mode, setMode] = useState<'real' | 'weak'>(weak && s.attempts.some(a => a.finishedAt) ? 'weak' : 'real'), [scale, setScale] = useState(1), [fresh, setFresh] = useState(true), [borrow, setBorrow] = useState(true), [edit, setEdit] = useState(false), [short, setShort] = useState<Attempt | null>(null);
-  const counts = useMemo(() => learnedCounts(exam, s.papers, s.questions), [exam, s.papers, s.questions]), done = s.attempts.filter(a => a.finishedAt), open = s.attempts.find(a => !a.finishedAt);
+  const counts = useMemo(() => learnedCounts(exam, s.papers, s.questions), [exam, s.papers, s.questions]), done = s.attempts.filter(a => a.finishedAt), full = done.filter(a => !isFocus(a.mock.mode));
   const own = useMemo(() => { const ids = new Set(s.papers.filter(p => p.examId === exam.id).map(p => p.id)); return { papers: ids.size, ready: s.questions.filter(q => ids.has(q.paperId) && usable(q)).length, seen: history(s.attempts).seen.size }; }, [exam, s.papers, s.questions, s.attempts]);
-  const mine = done.filter(a => a.mock.examId === exam.id), last = mine[0], total = counts.reduce((a, b) => a + b, 0);
+  const mine = full.filter(a => a.mock.examId === exam.id), last = mine[0], total = counts.reduce((a, b) => a + b, 0);
   const start = async (a: Attempt) => { await saveAttempt(a); go('exam/' + a.id); };
   const make = () => {
     const mock = buildMock(exam, s.papers, s.questions, history(s.attempts), { mode, borrow, fresh, scale });
@@ -13,7 +17,8 @@ export default function Practice({ weak = false }: { weak?: boolean }) {
   };
   return <>
     <div className="pagehead"><ExamPicker value={s.examId} onChange={chooseExam} /><button className="quiet" onClick={() => setEdit(true)}>{exam.custom ? 'Edit this exam' : 'Change the pattern'}</button><button className="link" onClick={() => go('papers/new')}>My exam is not listed</button></div>
-    {open && <div className="resume"><p><b>{open.mock.examName}</b> is unfinished. Your answers and time are saved.</p><div><button onClick={() => go('exam/' + open.id)}>Continue test</button><button className="quiet" onClick={() => void deleteAttempt(open.id)}>Discard</button></div></div>}
+    <p>This is a full paper. For one subject or chapter, take a <a href="#sections">section test</a>.</p>
+    <Resume />
     <section className="sheet" aria-label="Next mock test">
       <div className="sheethead"><h1>{exam.name}</h1><p>{total} questions, {totalMarks({ ...exam, sections: exam.sections.map((x, i) => ({ ...x, count: counts[i] })) })} marks, {exam.minutes} minutes</p></div>
       <div className="omr">{exam.sections.map((sec, i) => { const lastIds = last?.mock.sections[i]?.name === sec.name ? last.mock.sections[i].ids : []; return <div className="omrrow" key={sec.name}>
